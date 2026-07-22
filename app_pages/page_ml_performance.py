@@ -1,39 +1,39 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 import pandas as pd
-from matplotlib.image import imread
 from src.machine_learning.evaluate_clf import load_test_evaluation
 
 
 def page_ml_performance_metrics():
     version = 'v4'
 
-    st.write("### Train, Validation and Test Set: Labels Frequencies")
+    st.subheader("📊 Model Architecture & Diagnostics Performance")
+    st.markdown("Detailed breakdown of model evaluation metrics, learning curves, and class distribution across train, validation, and test sets.")
+    st.markdown("---")
 
-    labels_distribution = plt.imread(
-        f"outputs/{version}/labels_distribution.png")
-    st.image(labels_distribution,
-             caption='Labels Distribution on Train, Validation and Test Sets')
-    st.write("---")
+    tab1, tab2, tab3 = st.tabs(["Performance Metrics & Matrix", "Training Curves", "Dataset Distribution"])
 
-    st.write("### Model History")
-    col1, col2 = st.columns(2)
-    with col1:
-        model_acc = plt.imread(f"outputs/{version}/model_training_acc.png")
-        st.image(model_acc, caption='Model Training Accuracy')
-    with col2:
-        model_loss = plt.imread(f"outputs/{version}/model_training_losses.png")
-        st.image(model_loss, caption='Model Training Losses')
-    st.write("---")
+    with tab1:
+        st.markdown("#### Test Set Evaluation Metrics")
+        eval_metrics = load_test_evaluation(version)
+        metrics_df = pd.DataFrame(eval_metrics, index=['Loss', 'Accuracy'])
+        st.table(metrics_df)
 
-    st.write("### Generalised Performance on Test Set")
-    st.dataframe(pd.DataFrame(load_test_evaluation(version),
-                 index=['Losses', 'Accuracy']))
-    st.write("---")
+        st.markdown("#### Confusion Matrix")
+        matrix_img = plt.imread(f"outputs/{version}/confusion_matrix.png")
+        st.image(matrix_img, caption="Confusion Matrix on Test Dataset", use_column_width=True)
 
-    st.write("### Confusion Matrix")
-    col1 = st.columns(1)[0]
-    with col1:
-        model_acc = plt.imread(f"outputs/{version}/confusion_matrix.png")
-        st.image(model_acc, caption='Confusion Matrix')
-    st.write("---")
+    with tab2:
+        st.markdown("#### Training & Validation Progress Across Epochs")
+        col1, col2 = st.columns(2)
+        with col1:
+            acc_img = plt.imread(f"outputs/{version}/model_training_acc.png")
+            st.image(acc_img, caption="Model Training & Validation Accuracy", use_column_width=True)
+        with col2:
+            loss_img = plt.imread(f"outputs/{version}/model_training_losses.png")
+            st.image(loss_img, caption="Model Training & Validation Loss", use_column_width=True)
+
+    with tab3:
+        st.markdown("#### Dataset Class Frequencies")
+        dist_img = plt.imread(f"outputs/{version}/labels_distribution.png")
+        st.image(dist_img, caption="Label Distribution across Train, Validation, and Test Splits", use_column_width=True)

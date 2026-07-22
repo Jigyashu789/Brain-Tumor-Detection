@@ -1,22 +1,44 @@
 import streamlit as st
 
 
-# Class to generate multiple Streamlit pages using an object oriented approach
-class MultiPage:
-
-    def __init__(self, app_name) -> None:
-        self.pages = []
-        self.app_name = app_name
+class StreamlitAppManager:
+    """
+    Object-oriented page manager for organizing Streamlit multi-page layout.
+    """
+    def __init__(self, app_title: str, app_icon: str = "🧠") -> None:
+        self.registered_pages = []
+        self.app_title = app_title
+        self.app_icon = app_icon
 
         st.set_page_config(
-            page_title=self.app_name,
-            page_icon="🧠")
+            page_title=self.app_title,
+            page_icon=self.app_icon,
+            layout="wide"
+        )
 
+    def register_page(self, page_title: str, render_callback) -> None:
+        self.registered_pages.append({
+            "title": page_title,
+            "callback": render_callback
+        })
+
+    # Alias for legacy compatibility
     def add_page(self, title, func) -> None:
-        self.pages.append({"title": title, "function": func})
+        self.register_page(title, func)
 
-    def run(self):
-        st.title(self.app_name)
-        page = st.sidebar.radio('Menu', self.pages,
-                                format_func=lambda page: page['title'])
-        page['function']()
+    def run(self) -> None:
+        st.sidebar.markdown(f"## {self.app_icon} Navigation")
+        selected_page = st.sidebar.radio(
+            label="Select View",
+            options=self.registered_pages,
+            format_func=lambda page: page["title"]
+        )
+        
+        st.title(f"{self.app_icon} {self.app_title}")
+        st.markdown("---")
+        selected_page["callback"]()
+
+
+# Backward compatibility alias
+MultiPage = StreamlitAppManager
+

@@ -2,30 +2,34 @@ import streamlit as st
 
 
 def page_summary_body():
+    st.subheader("📌 Project Overview & Objectives")
 
-    st.write('### Quick Project Summary')
+    st.markdown(
+        """
+        ### Executive Summary
+        The **Brain Tumor MRI Diagnostic Center** is a computer vision and deep learning platform designed to assist 
+        medical professionals by automating the classification of brain MRI scans into **Healthy Brain** vs. **Tumor** diagnoses.
+        
+        The application provides an interactive interface for:
+        1. Visualizing visual difference patterns (average images and variability across classes).
+        2. Uploading patient MRI scans for real-time deep learning inference and confidence reporting.
+        3. Reviewing model historical performance and evaluation metrics on test data.
+        """
+    )
 
-    st.info(
-        'Brain Tumor Detector is a data science and machine learning project. '
-        'The business goal of this project is the differentiation of the '
-        'healthy brain and the one with the tumor based on the brain MRI '
-        'scan images. The project is realised with the Streamlit Dashboard '
-        'and gives to the client a possibility to upload the MRI brain scan '
-        'in order to predict the possible tumor diagnosis. The dashboard '
-        'offers the results of the data analysis, description and the '
-        'analysis of the project\'s hypothesis, and details about the '
-        'performance of the machine learning model.'
+    st.markdown("---")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.info(
+            "#### 🎯 Business Objective 1: Data Analytics\n"
+            "Perform visual differentiation studies between healthy and tumor-affected brain MRI scans "
+            "to extract average image patterns and variance indicators."
+        )
+    with col2:
+        st.success(
+            "#### 🧠 Business Objective 2: Deep Learning Inference\n"
+            "Deploy a trained Convolutional Neural Network (CNN) capable of binary classification on unseen "
+            "MRI images with automated probability scoring."
         )
 
-    st.write(
-        '* For additional information, please visit and read the '
-        '[Project\'s README file]'
-        '(https://github.com/tomdu3/brain-tumor-detector).')
-
-    st.success(
-        'The project has 2 business requirements:\n'
-        '* 1 - The client would like to have a study of the dataset'
-        'collected \n'
-        '* 2 - The client would like to have a ML model developed in order '
-        'to be able to identify the brain tumor  from the MRI scan.'
-        )

@@ -3,57 +3,61 @@ from PIL import Image
 import numpy as np
 import pandas as pd
 
-from src.data_management import download_dataframe_as_csv
+from src.data_management import generate_csv_download_link
 from src.machine_learning.predictive_analysis import (
-                                                    load_model_and_predict,
-                                                    resize_input_image,
-                                                    plot_predictions_probabilities  # noqa
-                                                    )
+    run_mri_prediction,
+    preprocess_mri_input,
+    render_probability_chart
+)
 
 
 def page_tumor_detector_body():
-    st.write('### Brain Tumor Detection')
+    st.subheader("🔍 Interactive Brain Tumor Detection")
 
-    st.info(
-        '* The client would like to be able to predict the presence of tumors '
-        'in a given brain MRI scan.'
-        )
+    st.markdown(
+        """
+        Upload one or more brain MRI scans (PNG/JPG format) to run deep learning inference 
+        and evaluate the presence of potential brain tumors.
+        """
+    )
+    st.caption("Training Dataset Reference: [Kaggle Brain Tumor Dataset](https://www.kaggle.com/datasets/jakeshbohaju/brain-tumor/data)")
+    st.markdown("---")
 
-    st.write(
-        '* The training was made on the dataset from Kaggle. So, the test '
-        'image could be taken from the this link: '
-        '[Kaggle Dataset]'
-        '(https://www.kaggle.com/datasets/jakeshbohaju/brain-tumor/data).'
-        )
+    uploaded_files = st.file_uploader(
+        "Upload Brain MRI Scans",
+        type=['png', 'jpg', 'jpeg'],
+        accept_multiple_files=True,
+        help="Select one or multiple MRI image files."
+    )
 
-    st.write('---')
+    if uploaded_files:
+        summary_records = []
+        for file in uploaded_files:
+            st.markdown(f"#### 📸 File Analysis: `{file.name}`")
+            col1, col2 = st.columns([1, 1.2])
 
-    images_buffer = st.file_uploader(
-        'Upload brain MRI scan. You may select more than one.',
-        type=['png', 'jpg'], accept_multiple_files=True)
+            pil_image = Image.open(file)
+            image_array = np.array(pil_image)
 
-    if images_buffer is not None:
-        df_report = pd.DataFrame([])
-        for image in images_buffer:
+            with col1:
+                st.image(
+                    pil_image,
+                    caption=f"Dimensions: {image_array.shape[1]}px × {image_array.shape[0]}px",
+                    use_column_width=True
+                )
 
-            img_pil = (Image.open(image))
-            st.info(f'Brain MRI Scan Sample: **{image.name}**')
-            img_array = np.array(img_pil)
-            st.image(img_pil,
-                     caption=f'Image Size: {img_array.shape[1]}px width x '
-                             f'{img_array.shape[0]}px height')
+            with col2:
+                version = 'v4'
+                preprocessed_tensor = preprocess_mri_input(image_obj=pil_image, version=version)
+                confidence, predicted_class = run_mri_prediction(preprocessed_tensor, version=version)
+                render_probability_chart(confidence, predicted_class)
 
-            version = 'v4'
-            resized_img = resize_input_image(img=img_pil, version=version)
-            pred_proba, pred_class = load_model_and_predict(resized_img,
-                                                            version=version)
-            plot_predictions_probabilities(pred_proba, pred_class)
+            summary_records.append({'File Name': file.name, 'Diagnostic Result': predicted_class, 'Confidence': f"{confidence:.2%}"})
+            st.markdown("---")
 
-            new_row = pd.DataFrame([{'Name': image.name, 'Result': pred_class}])
-            df_report = pd.concat([df_report, new_row], ignore_index=True)
+        if summary_records:
+            report_df = pd.DataFrame(summary_records)
+            st.subheader("📋 Consolidated Diagnostic Summary")
+            st.table(report_df)
+            st.markdown(generate_csv_download_link(report_df), unsafe_allow_html=True)
 
-        if not df_report.empty:
-            st.success('Analysis Report')
-            st.table(df_report)
-            st.markdown(download_dataframe_as_csv(df_report),
-                        unsafe_allow_html=True)

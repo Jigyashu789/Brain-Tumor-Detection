@@ -1,108 +1,95 @@
 import streamlit as st
 import os
-import pandas as pd
-import numpy as np
-import seaborn as sns
+import itertools
+import random
 import matplotlib.pyplot as plt
 from matplotlib.image import imread
 
-import itertools
-import random
-
 
 def page_mri_visualizer_body():
-    st.write('### MRI Visualizer')
-    st.info(
-        '* The client is interested in having a study that visually '
-        'differentiates a healthy brain MRI scan from the one with tumor .')
+    st.subheader("🖼️ MRI Visual Analytics & Feature Differences")
+    st.markdown("Explore visual patterns, pixel intensity variations, and structural differences between healthy and tumor-affected brain MRI scans.")
+    st.markdown("---")
+
     version = 'v4'
-    if st.checkbox('Average and Variabilitiy images'):
-        avg_non_tumor = plt.imread(
-          f'outputs/{version}/avg_var_mri-non-tumor.png')
-        avg_tumor = plt.imread(f'outputs/{version}/avg_var_mri-tumor.png')
+    tab1, tab2, tab3 = st.tabs(["Average & Variability Analysis", "Average Contrast Differences", "Sample Image Montage"])
 
-        st.warning(
-          '* We notice the average and variability images did show some '
-          'general patterns where we could intuitively differentiate one from '
-          'another. However, there are cases where that difference is not so '
-          'obvious and that is due to differences in the development, size '
-          'and age of the brain. These factors are making the prediction '
-          'quite challenging.')
+    with tab1:
+        st.markdown("#### Average & Variability Image Patterns")
+        st.info(
+            "The mean and standard deviation images reveal macro structural patterns. "
+            "Noticeable intensity variations occur around tissue boundaries, though exact differentiation "
+            "remains difficult due to individual patient brain anatomical variations."
+        )
+        col1, col2 = st.columns(2)
+        with col1:
+            avg_healthy = plt.imread(f'outputs/{version}/avg_var_mri-non-tumor.png')
+            st.image(avg_healthy, caption="Healthy Brain - Mean & Variability", use_column_width=True)
+        with col2:
+            avg_tumor = plt.imread(f'outputs/{version}/avg_var_mri-tumor.png')
+            st.image(avg_tumor, caption="Tumor-affected Brain - Mean & Variability", use_column_width=True)
 
-        st.image(avg_non_tumor,
-                 caption='Healthy brain MRI - Average and Variability')
-        st.image(avg_tumor,
-                 caption='Brain MRI with tumor - Average and Variability')
-        st.write('---')
+    with tab2:
+        st.markdown("#### Mean Contrast Differential")
+        st.info(
+            "This plot highlights the pixel-wise intensity difference between the average healthy brain scan "
+            "and the average tumor scan."
+        )
+        diff_img = plt.imread(f'outputs/{version}/avg_diff.png')
+        st.image(diff_img, caption="Pixel Intensity Difference (Average Tumor vs. Healthy)", use_column_width=True)
 
-    if st.checkbox(
-          'Differences between average brain MRI scan without and with tumor'):
-        diff_between_avgs = plt.imread(f'outputs/{version}/avg_diff.png')
-
-        st.warning(
-          '* We notice this study did show some general '
-          'patterns where we could intuitively differentiate one from '
-          'another. But that is not always the case.')
-        st.image(diff_between_avgs,
-                 caption='Difference between average images')
-
-    if st.checkbox('Image Montage'):
-        st.write('* To refresh the montage, '
-                 'click on the "Create Montage" button')
-        my_data_dir = 'input/'
-        labels = os.listdir(os.path.join(my_data_dir, 'validation'))
-        label_to_display = st.selectbox(
-          label='Select label', options=labels, index=0)
-    if st.button('Create Montage'):
-        image_montage(dir_path=my_data_dir + '/validation',
-                      label_to_display=label_to_display,
-                      nrows=8, ncols=3, figsize=(10, 25))
-        st.write('---')
+    with tab3:
+        st.markdown("#### Random Dataset Image Montage")
+        data_directory = 'input/validation'
+        if os.path.exists(data_directory):
+            available_labels = os.listdir(data_directory)
+            selected_label = st.selectbox("Select Diagnostic Class", available_labels)
+            
+            if st.button("🖼️ Generate Sample Montage"):
+                render_image_grid(
+                    base_dir=data_directory,
+                    category=selected_label,
+                    rows=4,
+                    cols=3,
+                    figure_size=(10, 12)
+                )
 
 
-def image_montage(dir_path, label_to_display, nrows, ncols, figsize=(15, 10)):
-    '''
-    Plots and image montage of the selected label
-    '''
+def render_image_grid(base_dir, category, rows=4, cols=3, figure_size=(10, 12)):
+    """
+    Renders a grid montage of randomly sampled images for a given category.
+    """
+    category_path = os.path.join(base_dir, category)
+    if not os.path.exists(category_path):
+        st.warning(f"Directory {category_path} does not exist.")
+        return
 
-    sns.set_style('white')
-    labels = os.listdir(dir_path)
+    images = os.listdir(category_path)
+    total_slots = rows * cols
 
-    # subset the class you are interested to display
-    if label_to_display in labels:
-        # checks if your montage space is greater than subset size
-        # how many images in that folder
-        images_list = os.listdir(os.path.join(dir_path, label_to_display))
-        if nrows * ncols < len(images_list):
-            img_idx = random.sample(images_list, nrows * ncols)
-        else:
-            print(
-                f'Decrease nrows or ncols to create your montage. \n'
-                f'There are {len(images_list)} in your subset. '
-                f'You requested a montage with {nrows * ncols} spaces')
-            return
+    if len(images) < total_slots:
+        st.warning(f"Not enough images available in subset ({len(images)} found, {total_slots} required).")
+        return
 
-        # create list of axes indices based on nrows and ncols
-        list_rows = range(0, nrows)
-        list_cols = range(0, ncols)
-        plot_idx = list(itertools.product(list_rows, list_cols))
+    selected_images = random.sample(images, total_slots)
+    grid_coords = list(itertools.product(range(rows), range(cols)))
 
-        # create a Figure and display images
-        fig, axes = plt.subplots(nrows=nrows, ncols=ncols, figsize=figsize)
-        for x in range(0, nrows*ncols):
-            img = imread(os.path.join(dir_path, label_to_display, img_idx[x]))
-            img_shape = img.shape
-            axes[plot_idx[x][0], plot_idx[x][1]].imshow(img)
-            axes[plot_idx[x][0], plot_idx[x][1]].set_title(
-              f'Width {img_shape[1]}px x Height {img_shape[0]}px')
-            axes[plot_idx[x][0], plot_idx[x][1]].set_xticks([])
-            axes[plot_idx[x][0], plot_idx[x][1]].set_yticks([])
-        plt.tight_layout()
+    fig, axes = plt.subplots(rows, cols, figsize=figure_size)
+    for idx, img_name in enumerate(selected_images):
+        img_path = os.path.join(category_path, img_name)
+        img_data = imread(img_path)
+        r, c = grid_coords[idx]
+        
+        ax = axes[r, c] if rows > 1 and cols > 1 else (axes[r] if rows > 1 else axes[c])
+        ax.imshow(img_data, cmap='gray')
+        ax.set_title(f"{img_data.shape[1]}x{img_data.shape[0]} px", fontsize=9)
+        ax.axis('off')
 
-        st.pyplot(fig=fig)
+    plt.tight_layout()
+    st.pyplot(fig)
 
-    else:
 
-        print('The label you selected doesn\'t exist.')
-        print(f'The existing options are: {labels}')
+# Backward compatibility alias
+image_montage = render_image_grid
+
   

@@ -9,6 +9,8 @@ node_modules/
 cloudinary_python.txt
 kaggle.json
 venv/
+.venv/
+.vscode/
 .env
 input/train
 input/test
