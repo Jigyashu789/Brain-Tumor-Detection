@@ -1,11 +1,12 @@
 import streamlit as st
+from src.config import active_version
 import matplotlib.pyplot as plt
 import pandas as pd
 from src.machine_learning.evaluate_clf import load_test_evaluation
 
 
 def page_ml_performance_metrics():
-    version = 'v4'
+    version = active_version()
 
     st.subheader("📊 Model Architecture & Diagnostics Performance")
     st.markdown("Detailed breakdown of model evaluation metrics, learning curves, and class distribution across train, validation, and test sets.")

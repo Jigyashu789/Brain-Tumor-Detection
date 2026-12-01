@@ -15,3 +15,8 @@ venv/
 input/train
 input/test
 my_dir/
+# own model file is published as a GitHub Release asset
+outputs/*/*.keras
+outputs/*/*.part
+.pytest_cache/
+__pycache__/

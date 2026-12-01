@@ -1,4 +1,5 @@
 import streamlit as st
+from src.config import active_version
 import os
 import itertools
 import random
@@ -11,7 +12,7 @@ def page_mri_visualizer_body():
     st.markdown("Explore visual patterns, pixel intensity variations, and structural differences between healthy and tumor-affected brain MRI scans.")
     st.markdown("---")
 
-    version = 'v4'
+    version = active_version()
     tab1, tab2, tab3 = st.tabs(["Average & Variability Analysis", "Average Contrast Differences", "Sample Image Montage"])
 
     with tab1:

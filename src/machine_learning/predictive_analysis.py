@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.express as px
 from tensorflow.keras.models import load_model
 from PIL import Image
+from src.config import CLASS_LABELS, MODEL_URL, active_version, expects_raw_pixels, model_path
 from src.data_management import read_serialized_object
 
 
@@ -41,28 +42,38 @@ def render_probability_chart(prediction_probability, predicted_label):
 
 
 @st.cache_resource(show_spinner="Loading model...")
-def get_trained_model(version='v4'):
+def get_trained_model(version=None):
     """
-    Loads the trained model once per process instead of on every prediction.
+    Loads the trained model once per process; downloads our own model from
+    the latest GitHub Release the first time if it isn't on disk yet.
     """
-    return load_model(f"outputs/{version}/brain_tumor_detect_model.h5")
+    version = version or active_version()
+    path = model_path(version)
+    if not path.exists():
+        import os
+        import urllib.request
+        tmp = path.with_suffix(".part")
+        urllib.request.urlretrieve(MODEL_URL, tmp)
+        os.replace(tmp, path)
+    return load_model(str(path), compile=False)
 
 
-def preprocess_mri_input(image_obj, version='v4'):
+def preprocess_mri_input(image_obj, version=None):
     """
     Resizes and normalizes input image according to the model configuration.
     The model expects RGB input, so grayscale (L), palette (P) and RGBA images
     are converted first; otherwise prediction fails on the channel dimension.
     """
+    version = version or active_version()
     target_shape = read_serialized_object(file_path=f"outputs/{version}/image_shape.pkl")
     rgb_img = image_obj.convert("RGB")
     resized_img = rgb_img.resize((target_shape[1], target_shape[0]), Image.LANCZOS)
-    normalized_array = np.expand_dims(np.asarray(resized_img, dtype=np.float32), axis=0) / 255.0
+    batch = np.expand_dims(np.asarray(resized_img, dtype=np.float32), axis=0)
 
-    return normalized_array
+    return batch if expects_raw_pixels(version) else batch / 255.0
 
 
-def run_mri_prediction(processed_image, version='v4'):
+def run_mri_prediction(processed_image, version=None):
     """
     Performs prediction on a processed image with the cached pre-trained model.
     """
@@ -70,9 +81,8 @@ def run_mri_prediction(processed_image, version='v4'):
 
     raw_output_proba = float(trained_model.predict(processed_image, verbose=0)[0, 0])
 
-    category_map = {0: 'Healthy Brain', 1: 'Tumor'}
     is_tumor = raw_output_proba > 0.5
-    predicted_label = category_map[int(is_tumor)]
+    predicted_label = CLASS_LABELS[int(is_tumor)]
 
     confidence_score = raw_output_proba if is_tumor else (1.0 - raw_output_proba)
 
