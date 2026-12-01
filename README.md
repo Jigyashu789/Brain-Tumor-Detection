@@ -18,7 +18,7 @@ A Streamlit dashboard that detects brain tumors in MRI scans with a transfer-lea
 
 - **Backbone:** EfficientNetV2-B0 pretrained on ImageNet, with preprocessing built into the model (raw RGB pixels in, no normalization mismatch possible)
 - **Head:** global average pooling, dropout 0.3, sigmoid output
-- **Training:** two phases with early stopping. First the head on frozen features (LR 1e-3), then the top 60 backbone layers fine-tuned (LR 1e-5, BatchNorm frozen, LR reduced on plateau)
+- **Training:** two phases with early stopping. First the head on frozen features (LR 1e-3), then the whole backbone fine-tuned (LR 1e-4, BatchNorm frozen, LR reduced on plateau)
 - **Augmentation:** horizontal flips, small rotations, zoom, contrast
 - **Data split:** stratified 70 / 15 / 15 (train / validation / test) with a fixed seed. The test split is used only for the final evaluation.
 - **Outputs:** `outputs/v5/` holds the metrics (`metrics.json`, `evaluation.pkl`) and every plot the dashboard shows. The model file is published as a GitHub Release asset.

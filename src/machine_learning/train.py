@@ -171,8 +171,9 @@ def main(argv=None):
     p.add_argument("--data-dir")
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--head-epochs", type=int, default=8)
-    p.add_argument("--fine-tune-epochs", type=int, default=10)
-    p.add_argument("--unfreeze", type=int, default=60)
+    p.add_argument("--fine-tune-epochs", type=int, default=20)
+    p.add_argument("--unfreeze", type=int, default=1000, help="backbone layers to fine-tune (default: all)")
+    p.add_argument("--fine-tune-lr", type=float, default=1e-4)
     args = p.parse_args(argv)
 
     import keras
@@ -199,9 +200,10 @@ def main(argv=None):
     for layer in backbone.layers:
         if isinstance(layer, keras.layers.BatchNormalization):
             layer.trainable = False
-    model.compile(keras.optimizers.Adam(1e-5), "binary_crossentropy", metrics=["accuracy"])
+    model.compile(keras.optimizers.Adam(args.fine_tune_lr), "binary_crossentropy", metrics=["accuracy"])
     h2 = model.fit(train_ds, validation_data=val_ds, epochs=args.fine_tune_epochs, callbacks=[
-        stop, keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.3, patience=2)])
+        keras.callbacks.EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True),
+        keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.3, patience=2, min_lr=1e-7)])
 
     model.save(out / "brain_tumor_detect_model.keras")
     metrics = save_reports(out, splits, [h1, h2], model, test_ds)
