@@ -1,4 +1,5 @@
 import streamlit as st
+from src.config import active_version
 from PIL import Image
 import numpy as np
 import pandas as pd
@@ -43,11 +44,11 @@ def page_tumor_detector_body():
                 st.image(
                     pil_image,
                     caption=f"Dimensions: {image_array.shape[1]}px × {image_array.shape[0]}px",
-                    use_column_width=True
+                    use_container_width=True
                 )
 
             with col2:
-                version = 'v4'
+                version = active_version()
                 preprocessed_tensor = preprocess_mri_input(image_obj=pil_image, version=version)
                 confidence, predicted_class = run_mri_prediction(preprocessed_tensor, version=version)
                 render_probability_chart(confidence, predicted_class)

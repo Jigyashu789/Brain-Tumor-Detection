@@ -1,4 +1,5 @@
 import streamlit as st
+from src.config import active_version
 import os
 import itertools
 import random
@@ -11,7 +12,7 @@ def page_mri_visualizer_body():
     st.markdown("Explore visual patterns, pixel intensity variations, and structural differences between healthy and tumor-affected brain MRI scans.")
     st.markdown("---")
 
-    version = 'v4'
+    version = active_version()
     tab1, tab2, tab3 = st.tabs(["Average & Variability Analysis", "Average Contrast Differences", "Sample Image Montage"])
 
     with tab1:
@@ -24,10 +25,10 @@ def page_mri_visualizer_body():
         col1, col2 = st.columns(2)
         with col1:
             avg_healthy = plt.imread(f'outputs/{version}/avg_var_mri-non-tumor.png')
-            st.image(avg_healthy, caption="Healthy Brain - Mean & Variability", use_column_width=True)
+            st.image(avg_healthy, caption="Healthy Brain - Mean & Variability", use_container_width=True)
         with col2:
             avg_tumor = plt.imread(f'outputs/{version}/avg_var_mri-tumor.png')
-            st.image(avg_tumor, caption="Tumor-affected Brain - Mean & Variability", use_column_width=True)
+            st.image(avg_tumor, caption="Tumor-affected Brain - Mean & Variability", use_container_width=True)
 
     with tab2:
         st.markdown("#### Mean Contrast Differential")
@@ -36,7 +37,7 @@ def page_mri_visualizer_body():
             "and the average tumor scan."
         )
         diff_img = plt.imread(f'outputs/{version}/avg_diff.png')
-        st.image(diff_img, caption="Pixel Intensity Difference (Average Tumor vs. Healthy)", use_column_width=True)
+        st.image(diff_img, caption="Pixel Intensity Difference (Average Tumor vs. Healthy)", use_container_width=True)
 
     with tab3:
         st.markdown("#### Random Dataset Image Montage")
