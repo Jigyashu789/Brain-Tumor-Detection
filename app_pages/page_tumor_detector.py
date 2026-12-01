@@ -43,7 +43,7 @@ def page_tumor_detector_body():
                 st.image(
                     pil_image,
                     caption=f"Dimensions: {image_array.shape[1]}px × {image_array.shape[0]}px",
-                    use_column_width=True
+                    use_container_width=True
                 )
 
             with col2:

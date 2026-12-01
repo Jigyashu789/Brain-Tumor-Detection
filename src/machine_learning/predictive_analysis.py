@@ -40,25 +40,35 @@ def render_probability_chart(prediction_probability, predicted_label):
     st.plotly_chart(fig, use_container_width=True)
 
 
+@st.cache_resource(show_spinner="Loading model...")
+def get_trained_model(version='v4'):
+    """
+    Loads the trained model once per process instead of on every prediction.
+    """
+    return load_model(f"outputs/{version}/brain_tumor_detect_model.h5")
+
+
 def preprocess_mri_input(image_obj, version='v4'):
     """
     Resizes and normalizes input image according to the model configuration.
+    The model expects RGB input, so grayscale (L), palette (P) and RGBA images
+    are converted first; otherwise prediction fails on the channel dimension.
     """
     target_shape = read_serialized_object(file_path=f"outputs/{version}/image_shape.pkl")
-    resized_img = image_obj.resize((target_shape[1], target_shape[0]), Image.LANCZOS)
-    normalized_array = np.expand_dims(np.array(resized_img), axis=0) / 255.0
+    rgb_img = image_obj.convert("RGB")
+    resized_img = rgb_img.resize((target_shape[1], target_shape[0]), Image.LANCZOS)
+    normalized_array = np.expand_dims(np.asarray(resized_img, dtype=np.float32), axis=0) / 255.0
 
     return normalized_array
 
 
 def run_mri_prediction(processed_image, version='v4'):
     """
-    Loads pre-trained deep learning model and performs prediction on processed image.
+    Performs prediction on a processed image with the cached pre-trained model.
     """
-    model_path = f"outputs/{version}/brain_tumor_detect_model.h5"
-    trained_model = load_model(model_path)
+    trained_model = get_trained_model(version)
 
-    raw_output_proba = trained_model.predict(processed_image, verbose=0)[0, 0]
+    raw_output_proba = float(trained_model.predict(processed_image, verbose=0)[0, 0])
 
     category_map = {0: 'Healthy Brain', 1: 'Tumor'}
     is_tumor = raw_output_proba > 0.5

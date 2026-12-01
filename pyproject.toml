@@ -1,7 +1,7 @@
 [project]
 name = "brain-tumor-detector"
 version = "0.1.0"
-description = "Add your description here"
+description = "Streamlit app that detects brain tumors in MRI scans with a CNN"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = []
