@@ -23,7 +23,7 @@ A Streamlit dashboard that detects brain tumors in MRI scans with a transfer-lea
 - **Data split:** stratified 70 / 15 / 15 (train / validation / test) with a fixed seed. The test split is used only for the final evaluation.
 - **Outputs:** `outputs/v5/` holds the metrics (`metrics.json`, `evaluation.pkl`) and every plot the dashboard shows. The model file is published as a GitHub Release asset.
 
-The dashboard uses v5 as soon as `outputs/v5/evaluation.pkl` is present, and otherwise falls back to the earlier v4 model. You can force a version with `BTD_MODEL_VERSION=v4`.
+The dashboard uses v5 as soon as its files are available (locally in `outputs/v5/` or from the latest release), and otherwise falls back to the earlier v4 model. You can force a version with `BTD_MODEL_VERSION=v4`.
 
 ## Dataset
 
@@ -31,10 +31,7 @@ The dashboard uses v5 as soon as `outputs/v5/evaluation.pkl` is present, and oth
 
 ## Train the model
 
-**Easiest:** open [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) in Google Colab, choose a T4 GPU and click *Run all*. Then:
-
-1. attach `outputs/v5/brain_tumor_detect_model.keras` to a GitHub Release (tag `v5`)
-2. commit the rest of `outputs/v5/` (pkl, png, json)
+**Easiest:** open [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) in Google Colab, choose a T4 GPU and click *Run all*. Then attach every file from the downloaded `btd_v5.zip` to a GitHub Release (tag `v5`). The dashboard fetches the model and reports from the latest release and switches to v5 on its own.
 
 **Locally:**
 

@@ -22,10 +22,45 @@ MODEL_URL = os.getenv(
 )
 
 
+RELEASE_FILES = [
+    "evaluation.pkl", "image_shape.pkl", "class_indices.pkl", "metrics.json",
+    "confusion_matrix.png", "model_training_acc.png", "model_training_losses.png",
+    "labels_distribution.png", "avg_var_mri-non-tumor.png", "avg_var_mri-tumor.png", "avg_diff.png",
+]
+_release_checked = False
+
+
+def sync_release_reports() -> bool:
+    """Fetch v5 report files from the latest GitHub Release once per process.
+
+    evaluation.pkl is downloaded last, so v5 only becomes active when every
+    other file it needs is already on disk.
+    """
+    global _release_checked
+    target = OUTPUTS / OWN_VERSION
+    if (target / "evaluation.pkl").exists() or _release_checked:
+        return (target / "evaluation.pkl").exists()
+    _release_checked = True
+    import urllib.request
+
+    base = MODEL_URL.rsplit("/", 1)[0]
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        for name in RELEASE_FILES[1:] + RELEASE_FILES[:1]:
+            if not (target / name).exists():
+                tmp = target / (name + ".part")
+                urllib.request.urlretrieve(f"{base}/{name}", tmp)
+                os.replace(tmp, target / name)
+    except Exception:
+        return False  # no release yet (or offline): keep using v4
+    return True
+
+
 def active_version() -> str:
     forced = os.getenv("BTD_MODEL_VERSION")
     if forced:
         return forced
+    sync_release_reports()
     return OWN_VERSION if (OUTPUTS / OWN_VERSION / "evaluation.pkl").exists() else LEGACY_VERSION
 
 

@@ -52,9 +52,10 @@ def test_stratified_split_is_disjoint_balanced_and_reproducible(kaggle_like):
 def test_active_version_prefers_own_model(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("BTD_MODEL_VERSION", raising=False)
+    monkeypatch.setattr(config, "_release_checked", True)  # no network in this test
     (tmp_path / "outputs" / "v4").mkdir(parents=True)
     assert config.active_version() == "v4"
-    (tmp_path / "outputs" / "v5").mkdir()
+    (tmp_path / "outputs" / "v5").mkdir(exist_ok=True)
     (tmp_path / "outputs" / "v5" / "evaluation.pkl").write_bytes(b"x")
     assert config.active_version() == "v5"
     monkeypatch.setenv("BTD_MODEL_VERSION", "v4")
@@ -72,3 +73,36 @@ def test_pixel_scaling_depends_on_model_format(tmp_path, monkeypatch):
 def test_repo_v4_artifacts_exist():
     os.chdir(ROOT)
     assert config.model_path("v4").name == "brain_tumor_detect_model.h5"
+
+
+def test_offline_release_sync_keeps_v4(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("BTD_MODEL_VERSION", raising=False)
+    monkeypatch.setattr(config, "MODEL_URL", "http://127.0.0.1:9/x/brain_tumor_detect_model.keras")
+    monkeypatch.setattr(config, "_release_checked", False)
+    (tmp_path / "outputs" / "v4").mkdir(parents=True)
+    assert config.active_version() == "v4"
+    assert not (tmp_path / "outputs" / "v5" / "evaluation.pkl").exists()
+
+
+def test_release_sync_downloads_all_then_activates(tmp_path, monkeypatch):
+    import threading
+    from functools import partial
+    from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+    served = tmp_path / "release"; served.mkdir()
+    for name in config.RELEASE_FILES:
+        (served / name).write_bytes(b"data")
+    handler = partial(SimpleHTTPRequestHandler, directory=str(served))
+    handler.log_message = lambda *a: None
+    server = HTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        work = tmp_path / "app"; work.mkdir(); monkeypatch.chdir(work)
+        monkeypatch.delenv("BTD_MODEL_VERSION", raising=False)
+        monkeypatch.setattr(config, "MODEL_URL", f"http://127.0.0.1:{server.server_port}/brain_tumor_detect_model.keras")
+        monkeypatch.setattr(config, "_release_checked", False)
+        assert config.active_version() == "v5"
+        assert sorted(p.name for p in (work / "outputs" / "v5").iterdir()) == sorted(config.RELEASE_FILES)
+    finally:
+        server.shutdown()
